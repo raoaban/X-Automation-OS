@@ -1,0 +1,1166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Twitter Automation System</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --lime: #C8FF00;
+    --lime-dim: #a8d900;
+    --lime-glow: rgba(200,255,0,0.15);
+    --lime-faint: rgba(200,255,0,0.07);
+    --black: #080808;
+    --dark: #0f0f0f;
+    --card: #141414;
+    --card2: #1a1a1a;
+    --border: rgba(200,255,0,0.18);
+    --border-dim: rgba(255,255,255,0.07);
+    --text: #f0f0f0;
+    --muted: #888;
+    --font: 'Space Grotesk', sans-serif;
+    --mono: 'JetBrains Mono', monospace;
+  }
+
+  body {
+    background: var(--black);
+    color: var(--text);
+    font-family: var(--font);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── HERO ── */
+  .hero {
+    position: relative;
+    padding: 80px 40px 60px;
+    text-align: center;
+    overflow: hidden;
+    border-bottom: 1px solid var(--border);
+  }
+  .hero-grid {
+    position: absolute; inset: 0;
+    background-image:
+      linear-gradient(rgba(200,255,0,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(200,255,0,0.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+  }
+  .hero-glow {
+    position: absolute; top: -100px; left: 50%; transform: translateX(-50%);
+    width: 600px; height: 300px;
+    background: radial-gradient(ellipse, rgba(200,255,0,0.12) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .badge {
+    display: inline-block;
+    background: var(--lime-faint);
+    border: 1px solid var(--border);
+    color: var(--lime);
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 6px 16px;
+    border-radius: 2px;
+    margin-bottom: 28px;
+  }
+  .hero h1 {
+    font-size: clamp(28px, 5vw, 52px);
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: -1px;
+    color: #fff;
+    margin-bottom: 16px;
+  }
+  .hero h1 span { color: var(--lime); }
+  .hero-sub {
+    font-size: 16px;
+    color: var(--muted);
+    max-width: 560px;
+    margin: 0 auto 36px;
+    line-height: 1.6;
+  }
+  .price-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--lime);
+    color: var(--black);
+    font-weight: 700;
+    font-size: 22px;
+    padding: 12px 32px;
+    border-radius: 3px;
+    font-family: var(--mono);
+  }
+  .price-tag .old {
+    font-size: 13px;
+    text-decoration: line-through;
+    opacity: 0.5;
+    font-weight: 400;
+  }
+  .stats-row {
+    display: flex;
+    justify-content: center;
+    gap: 40px;
+    margin-top: 40px;
+    flex-wrap: wrap;
+  }
+  .stat { text-align: center; }
+  .stat-num { font-size: 28px; font-weight: 700; color: var(--lime); font-family: var(--mono); }
+  .stat-label { font-size: 12px; color: var(--muted); letter-spacing: 1px; margin-top: 4px; }
+
+  /* ── NAV ── */
+  .nav {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(8,8,8,0.92);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border-dim);
+    padding: 0 24px;
+    display: flex;
+    gap: 4px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .nav::-webkit-scrollbar { display: none; }
+  .nav-btn {
+    flex-shrink: 0;
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.5px;
+    padding: 14px 16px;
+    cursor: pointer;
+    transition: color 0.2s;
+    white-space: nowrap;
+    border-bottom: 2px solid transparent;
+  }
+  .nav-btn:hover { color: var(--text); }
+  .nav-btn.active { color: var(--lime); border-bottom-color: var(--lime); }
+
+  /* ── MAIN ── */
+  .main { max-width: 900px; margin: 0 auto; padding: 48px 24px 80px; }
+
+  /* ── MODULE ── */
+  .module { display: none; animation: fadeIn 0.3s ease; }
+  .module.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+  .mod-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 20px;
+    margin-bottom: 36px;
+  }
+  .mod-number {
+    flex-shrink: 0;
+    width: 56px; height: 56px;
+    background: var(--lime);
+    color: var(--black);
+    font-family: var(--mono);
+    font-weight: 700;
+    font-size: 18px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 2px;
+  }
+  .mod-title { font-size: 26px; font-weight: 700; color: #fff; letter-spacing: -0.5px; }
+  .mod-desc { font-size: 14px; color: var(--muted); margin-top: 6px; line-height: 1.5; }
+
+  /* ── CARDS ── */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border-dim);
+    border-radius: 4px;
+    padding: 24px;
+    margin-bottom: 16px;
+    transition: border-color 0.2s;
+  }
+  .card:hover { border-color: var(--border); }
+  .card-title {
+    font-size: 13px;
+    font-family: var(--mono);
+    color: var(--lime);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 14px;
+  }
+
+  /* ── TWEET CARD ── */
+  .tweet {
+    background: var(--card2);
+    border: 1px solid var(--border-dim);
+    border-radius: 6px;
+    padding: 20px;
+    margin-bottom: 12px;
+    position: relative;
+  }
+  .tweet-avatar {
+    width: 36px; height: 36px;
+    background: var(--lime);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 13px;
+    color: var(--black);
+    flex-shrink: 0;
+  }
+  .tweet-header { display: flex; gap: 12px; align-items: center; margin-bottom: 12px; }
+  .tweet-name { font-weight: 600; font-size: 14px; color: #fff; }
+  .tweet-handle { font-size: 13px; color: var(--muted); }
+  .tweet-body { font-size: 15px; line-height: 1.6; color: var(--text); }
+  .tweet-label {
+    position: absolute; top: 12px; right: 12px;
+    font-size: 10px; font-family: var(--mono);
+    letter-spacing: 1px;
+    color: var(--lime);
+    background: var(--lime-faint);
+    border: 1px solid var(--border);
+    padding: 3px 8px; border-radius: 2px;
+  }
+  .tweet-stats {
+    display: flex; gap: 20px; margin-top: 14px;
+    font-size: 12px; color: var(--muted); font-family: var(--mono);
+  }
+  .tweet-stat span { color: var(--lime); font-weight: 700; }
+
+  /* ── HOOK LIST ── */
+  .hook-list { display: grid; gap: 10px; }
+  .hook-item {
+    background: var(--card2);
+    border: 1px solid var(--border-dim);
+    border-left: 3px solid var(--lime);
+    padding: 14px 18px;
+    border-radius: 0 4px 4px 0;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--text);
+    font-family: var(--mono);
+    transition: background 0.2s;
+  }
+  .hook-item:hover { background: var(--lime-faint); }
+
+  /* ── FORMULA BOX ── */
+  .formula {
+    background: var(--lime-faint);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 20px 24px;
+    margin-bottom: 16px;
+  }
+  .formula-label { font-size: 11px; color: var(--lime); font-family: var(--mono); letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 8px; }
+  .formula-text { font-size: 18px; font-weight: 700; color: #fff; letter-spacing: -0.3px; }
+
+  /* ── GRID ── */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 16px; }
+  @media (max-width: 600px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+
+  /* ── STEP ── */
+  .step { display: flex; gap: 16px; margin-bottom: 20px; align-items: flex-start; }
+  .step-num {
+    flex-shrink: 0;
+    width: 28px; height: 28px;
+    background: var(--lime);
+    color: var(--black);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 12px;
+    font-family: var(--mono);
+    margin-top: 2px;
+  }
+  .step-content h4 { font-size: 15px; font-weight: 600; color: #fff; margin-bottom: 4px; }
+  .step-content p { font-size: 13px; color: var(--muted); line-height: 1.5; }
+
+  /* ── PILL ── */
+  .pill {
+    display: inline-block;
+    background: var(--lime-faint);
+    border: 1px solid var(--border);
+    color: var(--lime);
+    font-size: 11px;
+    font-family: var(--mono);
+    padding: 4px 10px;
+    border-radius: 20px;
+    margin: 3px;
+    letter-spacing: 0.5px;
+  }
+
+  /* ── QUOTE BOX ── */
+  .quote {
+    border-left: 3px solid var(--lime);
+    padding: 16px 20px;
+    background: var(--lime-faint);
+    border-radius: 0 4px 4px 0;
+    font-size: 17px;
+    font-weight: 600;
+    color: #fff;
+    margin: 20px 0;
+    font-style: italic;
+    letter-spacing: -0.2px;
+  }
+
+  /* ── DM TEMPLATE ── */
+  .dm-box {
+    background: var(--card2);
+    border: 1px solid var(--border-dim);
+    border-radius: 6px;
+    padding: 20px;
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--text);
+    line-height: 1.8;
+    margin-bottom: 16px;
+    white-space: pre-line;
+  }
+  .dm-label { font-size: 11px; color: var(--lime); letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 10px; font-family: var(--mono); }
+
+  /* ── TABLE ── */
+  .data-table { width: 100%; border-collapse: collapse; margin-bottom: 16px; }
+  .data-table th { text-align: left; font-family: var(--mono); font-size: 11px; color: var(--lime); letter-spacing: 1px; text-transform: uppercase; padding: 10px 14px; border-bottom: 1px solid var(--border); }
+  .data-table td { padding: 12px 14px; font-size: 14px; color: var(--text); border-bottom: 1px solid var(--border-dim); }
+  .data-table tr:hover td { background: var(--lime-faint); }
+
+  /* ── THREAD ── */
+  .thread { position: relative; padding-left: 24px; }
+  .thread::before { content: ''; position: absolute; left: 10px; top: 36px; bottom: 20px; width: 2px; background: var(--border); }
+  .thread-tweet { position: relative; margin-bottom: 16px; }
+  .thread-dot {
+    position: absolute; left: -24px; top: 8px;
+    width: 8px; height: 8px;
+    background: var(--lime);
+    border-radius: 50%;
+  }
+
+  /* ── WORKFLOW ── */
+  .flow { display: flex; align-items: center; gap: 0; flex-wrap: wrap; margin: 20px 0; }
+  .flow-box {
+    background: var(--card);
+    border: 1px solid var(--border-dim);
+    padding: 12px 18px;
+    border-radius: 4px;
+    font-size: 13px;
+    font-family: var(--mono);
+    color: var(--text);
+    text-align: center;
+    min-width: 100px;
+  }
+  .flow-arrow {
+    color: var(--lime);
+    font-size: 20px;
+    padding: 0 8px;
+    font-family: var(--mono);
+  }
+
+  /* ── ANALYTICS ── */
+  .metric-bar { margin-bottom: 16px; }
+  .metric-top { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 6px; }
+  .metric-name { color: var(--text); }
+  .metric-val { color: var(--lime); font-family: var(--mono); font-weight: 700; }
+  .bar-bg { background: var(--card2); border-radius: 2px; height: 6px; overflow: hidden; }
+  .bar-fill { height: 100%; background: var(--lime); border-radius: 2px; transition: width 1s ease; }
+
+  /* ── INCOME ── */
+  .income-card {
+    background: var(--card);
+    border: 1px solid var(--border-dim);
+    border-radius: 4px;
+    padding: 20px;
+    text-align: center;
+  }
+  .income-card:hover { border-color: var(--lime); }
+  .income-icon { font-size: 28px; margin-bottom: 10px; }
+  .income-title { font-size: 14px; font-weight: 600; color: #fff; margin-bottom: 6px; }
+  .income-range { font-size: 20px; font-family: var(--mono); color: var(--lime); font-weight: 700; margin-bottom: 8px; }
+  .income-note { font-size: 12px; color: var(--muted); line-height: 1.4; }
+
+  /* ── DIVIDER ── */
+  .divider { border: none; border-top: 1px solid var(--border-dim); margin: 28px 0; }
+
+  /* ── PROGRESS ── */
+  .progress-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 40px;
+    flex-wrap: wrap;
+  }
+  .prog-dot {
+    width: 8px; height: 8px;
+    background: var(--border-dim);
+    border-radius: 50%;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .prog-dot.done { background: var(--lime); }
+
+  /* ── FOOTER ── */
+  .footer-cta {
+    text-align: center;
+    padding: 48px 24px;
+    border-top: 1px solid var(--border-dim);
+  }
+  .footer-cta h2 { font-size: 28px; font-weight: 700; color: #fff; margin-bottom: 12px; }
+  .footer-cta h2 span { color: var(--lime); }
+  .footer-cta p { color: var(--muted); font-size: 15px; margin-bottom: 28px; }
+  .cta-btn {
+    display: inline-block;
+    background: var(--lime);
+    color: var(--black);
+    font-family: var(--mono);
+    font-weight: 700;
+    font-size: 14px;
+    letter-spacing: 1px;
+    padding: 14px 40px;
+    border-radius: 2px;
+    text-decoration: none;
+    cursor: pointer;
+    border: none;
+    transition: opacity 0.2s;
+  }
+  .cta-btn:hover { opacity: 0.88; }
+</style>
+</head>
+<body>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-grid"></div>
+  <div class="hero-glow"></div>
+  <div class="badge">Premium System · $100–150</div>
+  <h1>Twitter <span>Automation</span> System</h1>
+  <p class="hero-sub">Build Authority. Grow Fast. Monetize with Content. A complete execution system — not random advice.</p>
+  <div class="price-tag">
+    <span class="old">$297</span>
+    $127 <span style="font-size:13px;font-weight:400">one-time</span>
+  </div>
+  <div class="stats-row">
+    <div class="stat"><div class="stat-num">11</div><div class="stat-label">Modules</div></div>
+    <div class="stat"><div class="stat-num">20+</div><div class="stat-label">Hook Templates</div></div>
+    <div class="stat"><div class="stat-num">4</div><div class="stat-label">Income Streams</div></div>
+    <div class="stat"><div class="stat-num">∞</div><div class="stat-label">Scalability</div></div>
+  </div>
+</section>
+
+<!-- NAV -->
+<nav class="nav" id="mainNav">
+  <button class="nav-btn active" onclick="showMod(0)">01 Algorithm</button>
+  <button class="nav-btn" onclick="showMod(1)">02 Niche</button>
+  <button class="nav-btn" onclick="showMod(2)">03 Content</button>
+  <button class="nav-btn" onclick="showMod(3)">04 Viral</button>
+  <button class="nav-btn" onclick="showMod(4)">05 Threads</button>
+  <button class="nav-btn" onclick="showMod(5)">06 Posting</button>
+  <button class="nav-btn" onclick="showMod(6)">07 Automation</button>
+  <button class="nav-btn" onclick="showMod(7)">08 Engagement</button>
+  <button class="nav-btn" onclick="showMod(8)">09 Monetize</button>
+  <button class="nav-btn" onclick="showMod(9)">10 Analytics</button>
+  <button class="nav-btn" onclick="showMod(10)">11 Scale</button>
+</nav>
+
+<main class="main">
+
+<!-- MODULE 1: ALGORITHM -->
+<section class="module active" id="mod0">
+  <div class="mod-header">
+    <div class="mod-number">01</div>
+    <div>
+      <div class="mod-title">How Twitter (X) Works</div>
+      <div class="mod-desc">Understand the machine before you feed it. The algorithm rewards specific behaviors — learn them.</div>
+    </div>
+  </div>
+
+  <div class="formula">
+    <div class="formula-label">The Core Equation</div>
+    <div class="formula-text">Engagement × Recency × Relevance = Reach</div>
+  </div>
+
+  <div class="grid-3">
+    <div class="card">
+      <div class="card-title">Engagement</div>
+      <div class="step"><div class="step-num">→</div><div class="step-content"><h4>Replies carry 10x weight</h4><p>Every reply signals deep interest. Tweets that spark debate win.</p></div></div>
+      <div class="step"><div class="step-num">→</div><div class="step-content"><h4>Reposts spread reach</h4><p>When someone reposts, your tweet enters their follower graph.</p></div></div>
+      <div class="step"><div class="step-num">→</div><div class="step-content"><h4>Bookmarks = hidden signal</h4><p>Twitter weighs bookmarks heavily. High-value content gets saved.</p></div></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Recency</div>
+      <div class="step"><div class="step-num">→</div><div class="step-content"><h4>First 30 min are critical</h4><p>Twitter tests your tweet with a small group. Engagement in this window decides distribution.</p></div></div>
+      <div class="step"><div class="step-num">→</div><div class="step-content"><h4>Post when your audience is awake</h4><p>Dead-zone tweets die in the feed. Timing is leverage.</p></div></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Quality</div>
+      <div class="step"><div class="step-num">→</div><div class="step-content"><h4>Clarity beats cleverness</h4><p>Easy-to-read content wins at scale. No one fights to understand a tweet.</p></div></div>
+      <div class="step"><div class="step-num">→</div><div class="step-content"><h4>No link = more reach</h4><p>Twitter deprioritizes tweets that push users off-platform.</p></div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Why Some Tweets Go Viral</div>
+    <div class="quote">"Virality is not luck. It's a tweet that hits emotion + utility at the right moment."</div>
+    <div class="grid-2">
+      <div>
+        <div class="step"><div class="step-num">1</div><div class="step-content"><h4>Strong emotion</h4><p>Anger, awe, inspiration, or laughter — people share what they feel.</p></div></div>
+        <div class="step"><div class="step-num">2</div><div class="step-content"><h4>Universal truth</h4><p>"This is exactly how I felt but couldn't say it." = instant share.</p></div></div>
+      </div>
+      <div>
+        <div class="step"><div class="step-num">3</div><div class="step-content"><h4>Contrarian take</h4><p>Disagreement drives replies. Replies drive reach. Reach = visibility.</p></div></div>
+        <div class="step"><div class="step-num">4</div><div class="step-content"><h4>Insane value</h4><p>Lists, frameworks, and systems get bookmarked and saved for later.</p></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- MODULE 2: NICHE -->
+<section class="module" id="mod1">
+  <div class="mod-header">
+    <div class="mod-number">02</div>
+    <div>
+      <div class="mod-title">Niche & Positioning</div>
+      <div class="mod-desc">Pick your lane. Own your corner. Become the go-to person in your niche.</div>
+    </div>
+  </div>
+
+  <div class="formula">
+    <div class="formula-label">Authority Positioning System</div>
+    <div class="formula-text">"I help [X] achieve [Y] using [Z]"</div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">Top 4 Profitable Niches</div>
+      <table class="data-table">
+        <tr><th>Niche</th><th>Why It Works</th></tr>
+        <tr><td>💰 Money / Finance</td><td>High intent audience, easy monetize</td></tr>
+        <tr><td>⚡ Self-Improvement</td><td>Massive audience, repeat buyers</td></tr>
+        <tr><td>🤖 AI / Tech</td><td>Growing fast, high-ticket clients</td></tr>
+        <tr><td>📈 Business / Marketing</td><td>B2B potential, premium pricing</td></tr>
+      </table>
+    </div>
+    <div class="card">
+      <div class="card-title">Positioning Examples</div>
+      <div class="tweet" style="margin-bottom:10px">
+        <div class="tweet-header">
+          <div class="tweet-avatar">Y</div>
+          <div><div class="tweet-name">You</div><div class="tweet-handle">@yourhandle</div></div>
+        </div>
+        <div class="tweet-body">I help <strong style="color:var(--lime)">freelancers</strong> earn $5K/month using <strong style="color:var(--lime)">Twitter content systems</strong> — without working 80-hour weeks.</div>
+        <div class="tweet-label">STRONG</div>
+      </div>
+      <div class="tweet">
+        <div class="tweet-header">
+          <div class="tweet-avatar" style="background:#333;color:#666">Y</div>
+          <div><div class="tweet-name">You</div><div class="tweet-handle">@yourhandle</div></div>
+        </div>
+        <div class="tweet-body">I tweet about business and life stuff. Follow for tips!</div>
+        <div class="tweet-label" style="color:#666;border-color:#333">WEAK</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Niche Selection Framework</div>
+    <div class="grid-3">
+      <div class="formula" style="margin-bottom:0">
+        <div class="formula-label">Test 1</div>
+        <div class="formula-text" style="font-size:15px">Am I obsessed with it for 3+ years?</div>
+      </div>
+      <div class="formula" style="margin-bottom:0">
+        <div class="formula-label">Test 2</div>
+        <div class="formula-text" style="font-size:15px">Do people already pay for this?</div>
+      </div>
+      <div class="formula" style="margin-bottom:0">
+        <div class="formula-label">Test 3</div>
+        <div class="formula-text" style="font-size:15px">Can I post 3x/day about it for 90 days?</div>
+      </div>
+    </div>
+    <p style="color:var(--muted);font-size:13px;margin-top:16px">If all 3 = YES → you found your niche. If not, keep testing. Niche confidence is built, not discovered overnight.</p>
+  </div>
+</section>
+
+<!-- MODULE 3: CONTENT SYSTEM -->
+<section class="module" id="mod2">
+  <div class="mod-header">
+    <div class="mod-number">03</div>
+    <div>
+      <div class="mod-title">Content System (Core Engine)</div>
+      <div class="mod-desc">Stop random posting. Build a machine that generates content daily with zero burnout.</div>
+    </div>
+  </div>
+
+  <div class="formula">
+    <div class="formula-label">The 5 Content Types</div>
+    <div class="formula-text">Value · Hooks · Threads · Story · Engagement</div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">Content Type 1 — Value Tweet</div>
+      <div class="tweet">
+        <div class="tweet-header"><div class="tweet-avatar">A</div><div><div class="tweet-name">Authority Alex</div><div class="tweet-handle">@authorityalex</div></div></div>
+        <div class="tweet-body">5 things I wish I knew before building my first course:<br><br>1. Your audience tells you what to sell<br>2. Ugly sells if the value is clear<br>3. $97 is easier to sell than $47<br>4. Email beats Twitter for launches<br>5. One offer > ten offers<br><br>Start simple. Start selling.</div>
+        <div class="tweet-label">VALUE</div>
+        <div class="tweet-stats"><span>847</span> likes · <span>312</span> reposts · <span>2.1K</span> bookmarks</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Content Type 2 — Story Tweet</div>
+      <div class="tweet">
+        <div class="tweet-header"><div class="tweet-avatar">A</div><div><div class="tweet-name">Authority Alex</div><div class="tweet-handle">@authorityalex</div></div></div>
+        <div class="tweet-body">6 months ago I had 230 followers.<br><br>Today I made $4,200 from a single tweet thread.<br><br>The only thing that changed:<br>I stopped trying to go viral and started building systems.<br><br>Here's the exact system I used 👇</div>
+        <div class="tweet-label">STORY</div>
+        <div class="tweet-stats"><span>1.2K</span> likes · <span>588</span> reposts · <span>3.4K</span> bookmarks</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">Content Type 3 — Hook Tweet</div>
+      <div class="tweet">
+        <div class="tweet-header"><div class="tweet-avatar">A</div><div><div class="tweet-name">Authority Alex</div><div class="tweet-handle">@authorityalex</div></div></div>
+        <div class="tweet-body">Most people build an audience for years before making a dollar.<br><br>I built mine in 90 days.<br><br>The difference? I sold first, then built.</div>
+        <div class="tweet-label">HOOK</div>
+        <div class="tweet-stats"><span>2.1K</span> likes · <span>890</span> reposts</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Content Type 4 — Engagement Tweet</div>
+      <div class="tweet">
+        <div class="tweet-header"><div class="tweet-avatar">A</div><div><div class="tweet-name">Authority Alex</div><div class="tweet-handle">@authorityalex</div></div></div>
+        <div class="tweet-body">What's the #1 thing holding you back from monetizing your knowledge?<br><br>Drop your answer below. I read every reply.</div>
+        <div class="tweet-label">ENGAGE</div>
+        <div class="tweet-stats"><span>143</span> replies · <span>67</span> reposts</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Weekly Content Rhythm</div>
+    <table class="data-table">
+      <tr><th>Day</th><th>Content Mix</th><th>Goal</th></tr>
+      <tr><td style="color:var(--lime);font-family:var(--mono)">Mon</td><td>Value list + Story tweet</td><td>Authority building</td></tr>
+      <tr><td style="color:var(--lime);font-family:var(--mono)">Tue</td><td>Hook tweet + Engagement</td><td>Reach + replies</td></tr>
+      <tr><td style="color:var(--lime);font-family:var(--mono)">Wed</td><td>Thread (high-value)</td><td>Growth spike</td></tr>
+      <tr><td style="color:var(--lime);font-family:var(--mono)">Thu</td><td>Contrarian opinion + Value</td><td>Discussion</td></tr>
+      <tr><td style="color:var(--lime);font-family:var(--mono)">Fri</td><td>Story + Soft sell</td><td>Conversions</td></tr>
+      <tr><td style="color:var(--lime);font-family:var(--mono)">Sat</td><td>Repurpose best tweet</td><td>Recycle value</td></tr>
+      <tr><td style="color:var(--lime);font-family:var(--mono)">Sun</td><td>Reflection + Community</td><td>Connection</td></tr>
+    </table>
+  </div>
+</section>
+
+<!-- MODULE 4: VIRAL -->
+<section class="module" id="mod3">
+  <div class="mod-header">
+    <div class="mod-number">04</div>
+    <div>
+      <div class="mod-title">Viral Tweet Formulas</div>
+      <div class="mod-desc">20+ battle-tested hooks, curiosity triggers, and contrarian lines that generate real engagement.</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Hook Templates — Copy, Adapt, Post</div>
+    <div class="hook-list">
+      <div class="hook-item">I went from [before] to [after] in [timeframe]. Here's exactly how:</div>
+      <div class="hook-item">Everyone says [common belief]. They're wrong. Here's why:</div>
+      <div class="hook-item">The [number] things nobody tells you about [topic]:</div>
+      <div class="hook-item">I spent [time/money] learning [skill]. Let me save you the pain:</div>
+      <div class="hook-item">Stop [common mistake]. Do this instead:</div>
+      <div class="hook-item">This single [habit/tool/tweet] made me [result]. Thread 👇</div>
+      <div class="hook-item">[Controversial statement]. Change my mind.</div>
+      <div class="hook-item">If I had to start [thing] from zero today, I'd do these [number] things:</div>
+      <div class="hook-item">Most [audience] never reach [goal] because they skip this one step:</div>
+      <div class="hook-item">In [year], I discovered a [result] method. I've never shared it publicly until now:</div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">Curiosity-Based Tweets</div>
+      <div class="hook-list">
+        <div class="hook-item">The weirdest thing happened when I [action]...</div>
+        <div class="hook-item">Nobody's talking about this [topic] change coming in [timeframe]</div>
+        <div class="hook-item">I asked [big name/AI/expert] this question. The answer shocked me.</div>
+        <div class="hook-item">This feels like cheating but it's completely legal: [method]</div>
+        <div class="hook-item">Prediction: [bold forecast] will happen by [date]. Here's my reasoning:</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Contrarian Opinions</div>
+      <div class="hook-list">
+        <div class="hook-item">Consistency is overrated. Clarity is everything.</div>
+        <div class="hook-item">Followers don't make you money. Trust does.</div>
+        <div class="hook-item">Your niche is not your prison. It's your launchpad.</div>
+        <div class="hook-item">Most people don't need more content. They need better offers.</div>
+        <div class="hook-item">The biggest mistake? Waiting until you're "ready." You never will be.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Short Impactful Lines — Screenshot-Worthy</div>
+    <div class="hook-list">
+      <div class="hook-item">Attention is free. Trust is earned. Money follows trust.</div>
+      <div class="hook-item">The best content doesn't go viral. It goes deep.</div>
+      <div class="hook-item">Build in public. Profit in private.</div>
+      <div class="hook-item">Your timeline is your portfolio. Treat it like one.</div>
+      <div class="hook-item">One great tweet > 100 average ones. Quality compounds.</div>
+    </div>
+    <div class="quote" style="margin-top:20px">"Why people engage: They feel seen, understood, or smarter after reading your tweet."</div>
+  </div>
+</section>
+
+<!-- MODULE 5: THREADS -->
+<section class="module" id="mod4">
+  <div class="mod-header">
+    <div class="mod-number">05</div>
+    <div>
+      <div class="mod-title">Thread System (High Growth)</div>
+      <div class="mod-desc">Threads are your growth engine. One great thread can add 500–5,000 followers overnight.</div>
+    </div>
+  </div>
+
+  <div class="formula">
+    <div class="formula-label">Thread Formula</div>
+    <div class="formula-text">Hook → Problem → Solution → Proof → CTA</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Example Thread — "How I Made $10K From Twitter"</div>
+    <div class="thread">
+      <div class="thread-tweet">
+        <div class="thread-dot"></div>
+        <div class="tweet">
+          <div class="tweet-header"><div class="tweet-avatar">A</div><div><div class="tweet-name">Authority Alex</div><div class="tweet-handle">@authorityalex · 1/8</div></div></div>
+          <div class="tweet-body">I made $10,000 from Twitter in 6 months starting from zero followers.<br><br>No ads. No cold DMs. No luck.<br><br>Here's the exact 5-step system I used (save this):</div>
+          <div class="tweet-label">HOOK</div>
+        </div>
+      </div>
+      <div class="thread-tweet">
+        <div class="thread-dot"></div>
+        <div class="tweet">
+          <div class="tweet-header"><div class="tweet-avatar">A</div><div><div class="tweet-name">Authority Alex</div><div class="tweet-handle">@authorityalex · 2/8</div></div></div>
+          <div class="tweet-body"><strong style="color:var(--lime)">Step 1: Pick one problem to solve.</strong><br><br>Don't be a generalist. Be THE person for one thing.<br><br>Mine: Helping creators monetize their knowledge on Twitter.</div>
+          <div class="tweet-label">POINT 1</div>
+        </div>
+      </div>
+      <div class="thread-tweet">
+        <div class="thread-dot"></div>
+        <div class="tweet">
+          <div class="tweet-header"><div class="tweet-avatar">A</div><div><div class="tweet-name">Authority Alex</div><div class="tweet-handle">@authorityalex · 7/8</div></div></div>
+          <div class="tweet-body"><strong style="color:var(--lime)">The result:</strong><br><br>Month 1: $0<br>Month 3: $1,200<br>Month 6: $10,000+<br><br>The system works. The question is: will you work the system?</div>
+          <div class="tweet-label">PROOF</div>
+        </div>
+      </div>
+      <div class="thread-tweet">
+        <div class="thread-dot"></div>
+        <div class="tweet">
+          <div class="tweet-header"><div class="tweet-avatar">A</div><div><div class="tweet-name">Authority Alex</div><div class="tweet-handle">@authorityalex · 8/8</div></div></div>
+          <div class="tweet-body">If this was valuable, repost the first tweet to help others.<br><br>And if you want the full playbook → Link in bio.<br><br>Follow me @authorityalex for more.</div>
+          <div class="tweet-label">CTA</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">Thread Templates</div>
+      <div class="step"><div class="step-num">1</div><div class="step-content"><h4>The "X Things" Thread</h4><p>Pick a number (5, 7, 10). Give one insight per tweet. End with a summary + CTA.</p></div></div>
+      <div class="step"><div class="step-num">2</div><div class="step-content"><h4>The Story Thread</h4><p>Hook with a transformation. Walk through the journey. End with the lesson.</p></div></div>
+      <div class="step"><div class="step-num">3</div><div class="step-content"><h4>The How-To Thread</h4><p>Promise a result in tweet 1. Deliver step-by-step. Prove it with results.</p></div></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Thread Rules</div>
+      <div class="step"><div class="step-num">✓</div><div class="step-content"><h4>Tweet 1 must standalone</h4><p>It should be so strong people repost it before even reading the thread.</p></div></div>
+      <div class="step"><div class="step-num">✓</div><div class="step-content"><h4>Every tweet = one idea</h4><p>No padding. No filler. If a tweet doesn't add value, cut it.</p></div></div>
+      <div class="step"><div class="step-num">✓</div><div class="step-content"><h4>End with a clear CTA</h4><p>Tell them exactly what to do: follow, repost, click, buy, or reply.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- MODULE 6: POSTING -->
+<section class="module" id="mod5">
+  <div class="mod-header">
+    <div class="mod-number">06</div>
+    <div>
+      <div class="mod-title">Posting Strategy</div>
+      <div class="mod-desc">Volume × Timing × Consistency. All three must work together.</div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">Daily Posting Volume</div>
+      <table class="data-table">
+        <tr><th>Stage</th><th>Tweets/Day</th><th>Focus</th></tr>
+        <tr><td>Month 1–2</td><td style="color:var(--lime);font-family:var(--mono)">3–5</td><td>Quality + consistency</td></tr>
+        <tr><td>Month 3–6</td><td style="color:var(--lime);font-family:var(--mono)">5–7</td><td>Volume + threads</td></tr>
+        <tr><td>Month 6+</td><td style="color:var(--lime);font-family:var(--mono)">7–10</td><td>System + delegation</td></tr>
+      </table>
+    </div>
+    <div class="card">
+      <div class="card-title">Best Posting Times</div>
+      <div class="step"><div class="step-num">AM</div><div class="step-content"><h4>7–9 AM (your timezone)</h4><p>Morning scroll window. High reach for first post of day.</p></div></div>
+      <div class="step"><div class="step-num">PM</div><div class="step-content"><h4>12–1 PM (lunch scroll)</h4><p>Consistent engagement spike across all niches.</p></div></div>
+      <div class="step"><div class="step-num">EVE</div><div class="step-content"><h4>6–9 PM (peak time)</h4><p>Highest total traffic. Best for threads and viral attempts.</p></div></div>
+    </div>
+  </div>
+
+  <div class="quote">"Consistency is not about posting every day. It's about being predictably valuable. Show up for your audience before they show up for you."</div>
+
+  <div class="card">
+    <div class="card-title">The 90-Day Consistency Rule</div>
+    <div class="grid-3">
+      <div class="formula" style="margin-bottom:0">
+        <div class="formula-label">Days 1–30</div>
+        <div class="formula-text" style="font-size:14px">Build the habit. Post daily. Don't check analytics obsessively.</div>
+      </div>
+      <div class="formula" style="margin-bottom:0">
+        <div class="formula-label">Days 31–60</div>
+        <div class="formula-text" style="font-size:14px">Find what hits. Double down. Kill what doesn't work.</div>
+      </div>
+      <div class="formula" style="margin-bottom:0">
+        <div class="formula-label">Days 61–90</div>
+        <div class="formula-text" style="font-size:14px">Systematize. Batch content. Begin monetizing attention.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- MODULE 7: AUTOMATION -->
+<section class="module" id="mod6">
+  <div class="mod-header">
+    <div class="mod-number">07</div>
+    <div>
+      <div class="mod-title">Automation System</div>
+      <div class="mod-desc">Scale output without scaling effort. Build the content machine once. Let it run.</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">The Content Batching Workflow</div>
+    <div class="flow">
+      <div class="flow-box">Sunday<br>Plan Week</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box">Monday<br>Write 30 Tweets</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box">Schedule<br>via Tool</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box">Engage<br>Mon–Fri</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box">Review<br>Saturday</div>
+    </div>
+    <p style="color:var(--muted);font-size:13px;margin-top:8px">One 3-hour session per week = 7 days of content. The key: batch creation, scheduled delivery, real-time engagement.</p>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">Scheduling Tools Stack</div>
+      <div class="step"><div class="step-num">1</div><div class="step-content"><h4>Typefully</h4><p>Best for threads. Clean UI. AI suggestions. Free plan available.</p></div></div>
+      <div class="step"><div class="step-num">2</div><div class="step-content"><h4>TweetHunter</h4><p>Analytics + scheduling + inspiration feed. Best all-in-one.</p></div></div>
+      <div class="step"><div class="step-num">3</div><div class="step-content"><h4>Buffer</h4><p>Simple scheduling. Good for beginners on a budget.</p></div></div>
+      <div class="step"><div class="step-num">4</div><div class="step-content"><h4>X Native Scheduler</h4><p>Free. Built-in. No third-party needed for basics.</p></div></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Evergreen Content System</div>
+      <div class="step"><div class="step-num">→</div><div class="step-content"><h4>Identify top 20% performers</h4><p>Check monthly. Tag your best tweets in a spreadsheet.</p></div></div>
+      <div class="step"><div class="step-num">→</div><div class="step-content"><h4>Repost after 30 days</h4><p>New followers haven't seen it. Old followers forgot it. Everyone wins.</p></div></div>
+      <div class="step"><div class="step-num">→</div><div class="step-content"><h4>Rework, don't repeat</h4><p>Change the hook. Keep the core idea. Fresh version, same value.</p></div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Anti-Burnout Protocol</div>
+    <div class="grid-3">
+      <div class="formula" style="margin-bottom:0">
+        <div class="formula-label">Rule 1</div>
+        <div class="formula-text" style="font-size:14px">Never write content and post at the same time.</div>
+      </div>
+      <div class="formula" style="margin-bottom:0">
+        <div class="formula-label">Rule 2</div>
+        <div class="formula-text" style="font-size:14px">Keep a "tweet ideas" note open 24/7. Capture, don't create.</div>
+      </div>
+      <div class="formula" style="margin-bottom:0">
+        <div class="formula-label">Rule 3</div>
+        <div class="formula-text" style="font-size:14px">One week off every quarter. Scheduled. Guilt-free.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- MODULE 8: ENGAGEMENT -->
+<section class="module" id="mod7">
+  <div class="mod-header">
+    <div class="mod-number">08</div>
+    <div>
+      <div class="mod-title">Engagement System</div>
+      <div class="mod-desc">Growth through interaction. The fastest way to get noticed is to comment first.</div>
+    </div>
+  </div>
+
+  <div class="formula">
+    <div class="formula-label">The Engagement Loop</div>
+    <div class="formula-text">Reply → Visibility → Follows → Authority → Sales</div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">Reply Strategy — Daily 30-Min Protocol</div>
+      <div class="step"><div class="step-num">1</div><div class="step-content"><h4>List 10–20 large accounts in your niche</h4><p>These people have the audience you want. Bookmark them.</p></div></div>
+      <div class="step"><div class="step-num">2</div><div class="step-content"><h4>Reply to their tweets within 15 minutes of posting</h4><p>Early replies appear near the top = maximum exposure to their audience.</p></div></div>
+      <div class="step"><div class="step-num">3</div><div class="step-content"><h4>Add genuine value — don't just agree</h4><p>Extend the idea. Share a counterpoint. Give a quick tip. Be memorable.</p></div></div>
+      <div class="step"><div class="step-num">4</div><div class="step-content"><h4>Reply to replies on your own tweets</h4><p>Every reply from you adds more text to your tweet's engagement score.</p></div></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Great vs. Bad Replies</div>
+      <div class="dm-box" style="margin-bottom:10px;border-left:3px solid var(--lime)">✓ GOOD:
+"This is the reason most creators plateau at 1K.
+The system matters more than the content.
+I'd add one thing: distribution beats creation every time."</div>
+      <div class="dm-box" style="border-left:3px solid #333;color:#555">✗ BAD:
+"Great tweet! 🔥🔥
+Love this content man, keep it up!"</div>
+      <p style="color:var(--muted);font-size:12px;margin-top:8px">Bad replies make you invisible. Good replies make you unforgettable. Every reply is a free ad to someone else's audience.</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Building Visibility Through Community</div>
+    <div class="grid-3">
+      <div class="formula" style="margin-bottom:0">
+        <div class="formula-label">Tactic 1</div>
+        <div class="formula-text" style="font-size:14px">Quote tweet with your opinion added on top</div>
+      </div>
+      <div class="formula" style="margin-bottom:0">
+        <div class="formula-label">Tactic 2</div>
+        <div class="formula-text" style="font-size:14px">Start a weekly thread series with a branded hashtag</div>
+      </div>
+      <div class="formula" style="margin-bottom:0">
+        <div class="formula-label">Tactic 3</div>
+        <div class="formula-text" style="font-size:14px">Shoutout other creators — they return the favor</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- MODULE 9: MONETIZE -->
+<section class="module" id="mod8">
+  <div class="mod-header">
+    <div class="mod-number">09</div>
+    <div>
+      <div class="mod-title">Monetization System</div>
+      <div class="mod-desc">Four income streams. One audience. Infinite leverage.</div>
+    </div>
+  </div>
+
+  <div class="grid-2" style="margin-bottom:24px">
+    <div class="income-card"><div class="income-icon">🔗</div><div class="income-title">Affiliate Marketing</div><div class="income-range">$500–$5K/mo</div><div class="income-note">Promote products naturally through threads and story tweets</div></div>
+    <div class="income-card"><div class="income-icon">📦</div><div class="income-title">Digital Products</div><div class="income-range">$1K–$20K/mo</div><div class="income-note">Courses, ebooks, and templates — highest margin income</div></div>
+    <div class="income-card"><div class="income-icon">🤝</div><div class="income-title">Sponsorships</div><div class="income-range">$200–$5K/post</div><div class="income-note">Brands pay for access to your engaged niche audience</div></div>
+    <div class="income-card"><div class="income-icon">🚦</div><div class="income-title">Traffic Funnel</div><div class="income-range">Unlimited</div><div class="income-note">Twitter → Email list → Offer → Revenue on autopilot</div></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Affiliate Marketing — Natural Promotion Tweet</div>
+    <div class="tweet">
+      <div class="tweet-header"><div class="tweet-avatar">A</div><div><div class="tweet-name">Authority Alex</div><div class="tweet-handle">@authorityalex</div></div></div>
+      <div class="tweet-body">I've tried 12 scheduling tools for Twitter. Most are overpriced garbage.<br><br>TweetHunter is the only one I kept using after 6 months.<br><br>Why:<br>• Analytics that actually teach you something<br>• AI tweet inspiration (actually good)<br>• Scheduling + CRM built in<br><br>If you're serious about Twitter: [affiliate link] ← use my link for 30% off</div>
+      <div class="tweet-label">AFFILIATE</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Sponsorship DM Templates</div>
+    <div class="dm-label">Inbound — When a Brand Contacts You</div>
+    <div class="dm-box">Hi [Name],
+
+Thanks for reaching out. I'd love to explore this.
+
+Here's what I offer:
+• Dedicated tweet: $[X]
+• Thread mention: $[X]  
+• 30-day campaign (5 posts): $[X]
+
+My audience: [niche], [% engaged], [avg impressions/tweet]
+
+I only partner with brands my followers would genuinely find valuable.
+
+Happy to send a media kit if that helps. What's your timeline?
+
+— [Your Name]</div>
+    <div class="dm-label">Outbound — Pitching a Brand</div>
+    <div class="dm-box">Hi [Brand Name] team,
+
+I run a Twitter account focused on [niche] with [X]K followers and [X]% engagement rate.
+
+My audience is [description] — exactly the people who [action relevant to their product].
+
+I think [product] would resonate strongly. I'd love to create a sponsored thread or tweet series.
+
+Would you be open to a quick 15-min call this week?
+
+Best,
+[Your Name] | @handle</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">The Traffic Funnel System</div>
+    <div class="flow" style="flex-wrap:wrap">
+      <div class="flow-box">Value<br>Tweet/Thread</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box">Bio Link<br>Click</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box">Landing<br>Page</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box">Email<br>Capture</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box">Automated<br>Offer</div>
+    </div>
+    <p style="color:var(--muted);font-size:13px;margin-top:16px">Every tweet is an entry point to your funnel. Your bio is the gate. Your email list is your asset. The offer is the revenue. Build this once — profit forever.</p>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Pricing Your Sponsorships</div>
+    <table class="data-table">
+      <tr><th>Followers</th><th>Engagement Rate</th><th>Price Per Tweet</th></tr>
+      <tr><td>1K–5K</td><td style="color:var(--lime)">High (5%+)</td><td>$50–$200</td></tr>
+      <tr><td>5K–20K</td><td style="color:var(--lime)">Medium (3%+)</td><td>$200–$800</td></tr>
+      <tr><td>20K–100K</td><td style="color:var(--lime)">Medium (2%+)</td><td>$800–$3,000</td></tr>
+      <tr><td>100K+</td><td style="color:var(--lime)">Any</td><td>$3,000–$10,000+</td></tr>
+    </table>
+    <p style="color:var(--muted);font-size:12px;margin-top:8px">Key insight: A 5K account with 8% engagement earns more than a 50K account with 0.5% engagement. Engagement > follower count. Always.</p>
+  </div>
+</section>
+
+<!-- MODULE 10: ANALYTICS -->
+<section class="module" id="mod9">
+  <div class="mod-header">
+    <div class="mod-number">10</div>
+    <div>
+      <div class="mod-title">Analytics & Optimization</div>
+      <div class="mod-desc">Data reveals what intuition misses. Measure what matters. Cut what doesn't.</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Metrics That Actually Matter</div>
+    <div class="metric-bar"><div class="metric-top"><span class="metric-name">Engagement Rate (target: 3–5%+)</span><span class="metric-val">Primary</span></div><div class="bar-bg"><div class="bar-fill" style="width:90%"></div></div></div>
+    <div class="metric-bar"><div class="metric-top"><span class="metric-name">Impressions per Tweet</span><span class="metric-val">Growth</span></div><div class="bar-bg"><div class="bar-fill" style="width:75%"></div></div></div>
+    <div class="metric-bar"><div class="metric-top"><span class="metric-name">Follower Growth Rate (%/week)</span><span class="metric-val">Momentum</span></div><div class="bar-bg"><div class="bar-fill" style="width:70%"></div></div></div>
+    <div class="metric-bar"><div class="metric-top"><span class="metric-name">Profile Visits → Follows Ratio</span><span class="metric-val">Bio Quality</span></div><div class="bar-bg"><div class="bar-fill" style="width:60%"></div></div></div>
+    <div class="metric-bar"><div class="metric-top"><span class="metric-name">Link Clicks → Conversions</span><span class="metric-val">Revenue</span></div><div class="bar-bg"><div class="bar-fill" style="width:50%"></div></div></div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">Weekly Review Ritual — 20 Minutes</div>
+      <div class="step"><div class="step-num">1</div><div class="step-content"><h4>Top 3 tweets this week</h4><p>Why did they work? What format, topic, time? Replicate the pattern.</p></div></div>
+      <div class="step"><div class="step-num">2</div><div class="step-content"><h4>Bottom 3 tweets this week</h4><p>What flopped? Wrong hook? Wrong time? Wrong topic? Cut or rework.</p></div></div>
+      <div class="step"><div class="step-num">3</div><div class="step-content"><h4>Follower growth vs. last week</h4><p>Track weekly. If flat, increase thread output and comment volume.</p></div></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Metrics to Ignore</div>
+      <div class="step"><div class="step-num">✗</div><div class="step-content"><h4>Raw follower count daily</h4><p>Follower count fluctuates. It's not a signal. Weekly trends are.</p></div></div>
+      <div class="step"><div class="step-num">✗</div><div class="step-content"><h4>Likes on individual tweets</h4><p>Likes without replies or bookmarks = passive scroll. Not real engagement.</p></div></div>
+      <div class="step"><div class="step-num">✗</div><div class="step-content"><h4>Impressions without context</h4><p>10K impressions on a giveaway tweet means nothing. Niche impressions matter.</p></div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">The Monthly Audit Checklist</div>
+    <div class="hook-list">
+      <div class="hook-item">☐ Top content type this month: value / hook / thread / story?</div>
+      <div class="hook-item">☐ Best posting time confirmed and locked in?</div>
+      <div class="hook-item">☐ Monetization: any sales / leads / clicks this month?</div>
+      <div class="hook-item">☐ Engagement rate trending up, flat, or down?</div>
+      <div class="hook-item">☐ 3 new content experiments to try next month?</div>
+    </div>
+  </div>
+</section>
+
+<!-- MODULE 11: SCALE -->
+<section class="module" id="mod10">
+  <div class="mod-header">
+    <div class="mod-number">11</div>
+    <div>
+      <div class="mod-title">Scaling Your Twitter Empire</div>
+      <div class="mod-desc">You've built the machine. Now it's time to multiply it.</div>
+    </div>
+  </div>
+
+  <div class="formula">
+    <div class="formula-label">Scale Formula</div>
+    <div class="formula-text">System × Delegation × Distribution = Exponential Growth</div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">Multiple Accounts Strategy</div>
+      <div class="step"><div class="step-num">1</div><div class="step-content"><h4>Main account — personal brand</h4><p>Your primary authority hub. Stories, value, and monetization.</p></div></div>
+      <div class="step"><div class="step-num">2</div><div class="step-content"><h4>Niche topic account</h4><p>Hyper-specific. Automated. Funnel back to main account or a product.</p></div></div>
+      <div class="step"><div class="step-num">3</div><div class="step-content"><h4>Business / brand account</h4><p>Separate from personal. Sells products and handles B2B.</p></div></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Delegation Framework</div>
+      <div class="step"><div class="step-num">→</div><div class="step-content"><h4>Hire a VA for engagement</h4><p>Train them on your reply style. Have them engage under your direction.</p></div></div>
+      <div class="step"><div class="step-num">→</div><div class="step-content"><h4>Ghost-writer for volume</h4><p>You provide ideas + voice. They write + format. You approve and post.</p></div></div>
+      <div class="step"><div class="step-num">→</div><div class="step-content"><h4>Video editor for repurposing</h4><p>Turn threads → short videos → YouTube Shorts → TikTok → Instagram.</p></div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">The Content Distribution System</div>
+    <div class="flow" style="flex-wrap:wrap">
+      <div class="flow-box" style="background:var(--lime);color:var(--black);font-weight:700">Twitter<br>Thread</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box">Email<br>Newsletter</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box">LinkedIn<br>Post</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box">YouTube<br>Short</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box">TikTok<br>Video</div>
+    </div>
+    <p style="color:var(--muted);font-size:13px;margin-top:16px">One thread idea → 5 platforms → 5x the reach. Create once, distribute everywhere. Scale is just systems applied to content.</p>
+  </div>
+
+  <div class="quote">"Authority builds income. Simple content works. Consistency beats perfection. The only question is: will you start?"</div>
+
+  <div class="card" style="border-color:var(--lime)">
+    <div class="card-title">Your 90-Day Growth Roadmap</div>
+    <table class="data-table">
+      <tr><th>Week</th><th>Focus</th><th>Target</th></tr>
+      <tr><td style="color:var(--lime);font-family:var(--mono)">1–2</td><td>Profile + positioning + first 20 tweets</td><td>100 followers</td></tr>
+      <tr><td style="color:var(--lime);font-family:var(--mono)">3–4</td><td>First thread + daily posting rhythm</td><td>250 followers</td></tr>
+      <tr><td style="color:var(--lime);font-family:var(--mono)">5–8</td><td>Engagement system + niche networking</td><td>500 followers</td></tr>
+      <tr><td style="color:var(--lime);font-family:var(--mono)">9–12</td><td>Viral thread + first monetization test</td><td>1K followers + $500</td></tr>
+    </table>
+  </div>
+</section>
+
+</main>
+
+<!-- FOOTER -->
+<div class="footer-cta">
+  <h2>Ready to <span>Build Your System?</span></h2>
+  <p>Stop posting randomly. Start building a content machine that grows and earns on autopilot.</p>
+  <button class="cta-btn">Get Full Access — $127 →</button>
+  <p style="margin-top:16px;color:var(--muted);font-size:12px;font-family:var(--mono)">11 modules · Templates included · Lifetime access · No fluff</p>
+</div>
+
+<script>
+function showMod(i) {
+  document.querySelectorAll('.module').forEach((m,idx) => {
+    m.classList.toggle('active', idx === i);
+  });
+  document.querySelectorAll('.nav-btn').forEach((b,idx) => {
+    b.classList.toggle('active', idx === i);
+  });
+  document.querySelector('.main').scrollIntoView({ behavior:'smooth', block:'start' });
+}
+</script>
+</body>
+</html>
